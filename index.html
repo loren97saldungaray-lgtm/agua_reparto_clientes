@@ -118,6 +118,32 @@ async function loadProducts() {
 
   loadProducts();
 }
+async function loadProducts() {
+  const container = document.getElementById("products");
+  container.innerHTML = '<div class="empty">Cargando productos...</div>';
+
+  const { data, error } = await sb
+    .from("products")
+    .select("id,name,description,price")
+    .eq("business_id", "11111111-1111-4111-8111-111111111111")
+    .eq("active", true)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Error cargando productos:", error);
+    container.textContent = "No pudimos cargar los productos.";
+    return;
+  }
+
+  products = (data || []).map(p => ({
+    id: p.id,
+    name: p.name,
+    price: Number(p.price),
+    emoji: "💧"
+  }));
+
+  loadProducts();
+}
 function renderProducts(){
 document.getElementById("products").innerHTML=products.map(p=>`
 <div class="product">
