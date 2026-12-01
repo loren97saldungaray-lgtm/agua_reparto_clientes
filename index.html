@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="theme-color" content="#0877c9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agua Reparto">
+<link rel="manifest" href="manifest-clientes.json">
+<link rel="apple-touch-icon" href="icon-192.png">  
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agua Reparto | Pedidos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#17324d}
+header{background:linear-gradient(135deg,#0879d9,#19b6e9);color:white;padding:25px 18px 30px;border-radius:0 0 25px 25px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{background:white;color:#0781d9;border-radius:16px;width:50px;height:50px;display:grid;place-items:center;font-size:26px}
+header h1{margin:0;font-size:23px}
+header p{margin:5px 0 0;font-size:13px;opacity:.9}
+.container{max-width:700px;margin:auto;padding:18px}
+.section-title{font-size:20px;margin:22px 0 14px}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.product{background:white;border-radius:18px;padding:15px;box-shadow:0 3px 12px #1231}
+.product .emoji{font-size:38px;background:#eaf6ff;border-radius:14px;padding:15px;text-align:center}
+.product h3{font-size:16px;margin:12px 0 6px}
+.price{color:#0879d9;font-weight:bold;font-size:18px}
+.product button,.send{border:0;background:#0879d9;color:white;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer;width:100%;margin-top:12px}
+.product button:active,.send:active{opacity:.8}
+.card{background:white;padding:18px;border-radius:18px;margin-top:18px;box-shadow:0 3px 12px #1231}
+input,textarea{width:100%;padding:13px;border:1px solid #d5e2ef;border-radius:12px;margin:7px 0 13px;font-size:15px}
+label{font-weight:bold;font-size:14px}
+.cart-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf2f7}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:15px}
+.empty{color:#73869a;text-align:center;padding:15px}
+.maplink{display:block;text-align:center;background:#e8f4ff;color:#0879d9;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px}
+#success{display:none;background:#e6f8ed;color:#126638;padding:16px;border-radius:15px;margin-top:15px}
+footer{text-align:center;padding:25px;color:#8aa0b4;font-size:12px}
+@media(max-width:380px){.products{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<div class="logo">💧</div>
+<div>
+<h1>Agua Reparto</h1>
+<p>Pedí tu agua desde casa</p>
+</div>
+</div>
+</header>
+
+<main class="container">
+<div style="background:white;border-radius:18px;padding:18px;margin-top:18px">
+<h2 style="margin:0 0 8px">¡Hola! 👋</h2>
+<p style="margin:0;color:#6c8297">Elegí tus productos y pedí tu entrega a domicilio.</p>
+</div>
+
+<h2 class="section-title">🛒 Nuestros productos</h2>
+<div class="products" id="products"></div>
+
+<div class="card">
+<h2 style="margin-top:0">🛍️ Tu carrito</h2>
+<div id="cart"><div class="empty">Todavía no agregaste productos.</div></div>
+<div class="total"><span>Total</span><span id="total">$0</span></div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">📍 Datos de entrega</h2>
+<label>Nombre</label>
+<input id="name" placeholder="Tu nombre" autocomplete="name">
+<label>Teléfono</label>
+<input id="phone" placeholder="Tu número de teléfono" autocomplete="tel">
+<label>Dirección</label>
+<input id="address" placeholder="Calle, número y localidad" autocomplete="street-address">
+<label>Observaciones (opcional)</label>
+<textarea id="notes" rows="2" placeholder="Ej. timbre, horario, aclaraciones..."></textarea>
+<a class="maplink" id="map" href="#" target="_blank" style="display:none">📍 Ver dirección en Google Maps</a>
+<button class="send" onclick="sendOrder()">Confirmar pedido</button>
+<div id="success"></div>
+</div>
+</main>
+
+<footer>Agua Reparto · Pedidos online</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://bvydyqoioiplihdqddbg.supabase.co';
+const SUPABASE_KEY='sb_publishable_R4nSoP6KAjvEg5cbwng2YQ_rDPGeodz';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const products=[
+{id:1,name:"Bidón de agua 20 L",price:6000,emoji:"💧"},
+{id:2,name:"Agua mineral 2 L",price:1500,emoji:"🧴"},
+{id:3,name:"Agua mineral 1,5 L",price:1200,emoji:"🧴"},
+{id:4,name:"Pack de agua x6",price:7500,emoji:"📦"},
+{id:5,name:"Soda 1,5 L",price:1800,emoji:"🫧"}
+];
+let cart={};
+
+function money(n){return "$"+n.toLocaleString("es-AR")}
+function renderProducts(){
+document.getElementById("products").innerHTML=products.map(p=>`
+<div class="product">
+<div class="emoji">${p.emoji}</div>
+<h3>${p.name}</h3>
+<div class="price">${money(p.price)}</div>
+<button onclick="add(${p.id})">Agregar al carrito</button>
+</div>`).join("");
+}
+function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
+function remove(id){cart[id]--;if(cart[id]<=0)delete cart[id];renderCart()}
+function renderCart(){
+let entries=products.filter(p=>cart[p.id]);
+if(!entries.length){document.getElementById("cart").innerHTML='<div class="empty">Todavía no agregaste productos.</div>'}
+else{
+document.getElementById("cart").innerHTML=entries.map(p=>`
+<div class="cart-row">
+<div>${p.name}<br><small>${money(p.price)} c/u</small></div>
+<div style="text-align:right">
+<strong>${cart[p.id]}</strong>
+<button onclick="remove(${p.id})" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px;margin-left:8px">−</button>
+<button onclick="add(${p.id})" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px">+</button>
+<br><strong>${money(p.price*cart[p.id])}</strong>
+</div></div>`).join("");
+}
+let total=products.reduce((s,p)=>s+(cart[p.id]||0)*p.price,0);
+document.getElementById("total").textContent=money(total);
+}
+function updateMap(){
+let a=document.getElementById("address").value.trim();
+let map=document.getElementById("map");
+if(a){map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(a);map.style.display="block"}
+else{map.style.display="none"}
+}
+document.getElementById("address").addEventListener("input",updateMap);
+async function sendOrder(){
+let name=document.getElementById("name").value.trim();
+let phone=document.getElementById("phone").value.trim();
+let address=document.getElementById("address").value.trim();
+let notes=document.getElementById("notes").value.trim();
+let items=products.filter(p=>cart[p.id]);
+
+if(!items.length){alert("Agregá al menos un producto al carrito.");return}
+if(!name||!phone||!address){alert("Completá nombre, teléfono y dirección.");return}
+
+let total=products.reduce((s,p)=>s+(cart[p.id]||0)*p.price,0);
+
+let orderItems=items.map(p=>({
+  product_id:p.id,
+  name:p.name,
+  price:p.price,
+  quantity:cart[p.id],
+  subtotal:p.price*cart[p.id]
+}));
+
+let button=document.querySelector(".send");
+button.disabled=true;
+button.textContent="Enviando pedido...";
+
+try{
+  const {error}=await sb.from("online_orders").insert([{
+    customer_name:name,
+    business_id:"11111111-1111-4111-8111-111111111111",
+    customer_phone:phone,
+    delivery_address:address,
+    notes:notes||null,
+    items:orderItems,
+    total:total
+  }]);
+
+  if(error) throw error;
+
+  let success=document.getElementById("success");
+  success.style.display="block";
+  success.textContent="¡Pedido enviado correctamente! Pronto nos pondremos en contacto para coordinar la entrega. Total: "+money(total);
+  success.scrollIntoView({behavior:"smooth"});
+
+  cart={};
+  renderCart();
+  document.getElementById("name").value="";
+  document.getElementById("phone").value="";
+  document.getElementById("address").value="";
+  document.getElementById("notes").value="";
+  updateMap();
+
+}catch(error){
+  console.error("Error al guardar el pedido:",error);
+  alert("No pudimos enviar el pedido. Revisá tu conexión e intentá nuevamente.");
+}finally{
+  button.disabled=false;
+  button.textContent="Confirmar pedido";
+}
+}
+renderProducts();
+renderCart();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw-clientes.js')
+      .catch(error => console.error('Error registrando la app:', error));
+  });
+}
+</script>
+</body>
+</html>
