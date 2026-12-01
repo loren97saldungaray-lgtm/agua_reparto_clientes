@@ -1,21 +1,22 @@
 {
-  "name": "Agua Reparto",
-  "short_name": "Agua Reparto",
+  "id": "https://loren97saldungaray-lgtm.github.io/agua_reparto_clientes/",
+  "name": "Agua Reparto Clientes",
+  "short_name": "Agua Clientes",
   "description": "Pedí agua de forma fácil y rápida",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/agua_reparto_clientes/index.html",
+  "scope": "/agua_reparto_clientes/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0877c9",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/agua_reparto_clientes/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/agua_reparto_clientes/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
