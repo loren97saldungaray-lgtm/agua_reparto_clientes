@@ -2,7 +2,7 @@
   "name": "Agua Reparto",
   "short_name": "Agua Reparto",
   "description": "Pedí agua de forma fácil y rápida",
-  "start_url": "./pedidos.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
