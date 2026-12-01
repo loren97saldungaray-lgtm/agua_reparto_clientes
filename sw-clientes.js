@@ -1,7 +1,7 @@
 const CACHE_NAME = 'agua-reparto-clientes-v1';
 
 const URLS_TO_CACHE = [
-  './pedidos.html',
+  './index.html',
   './manifest-clientes.json',
   './icon-192.png',
   './icon-512.png'
