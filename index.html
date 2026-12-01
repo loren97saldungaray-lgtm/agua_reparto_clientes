@@ -142,7 +142,9 @@ async function loadProducts() {
     emoji: "💧"
   }));
 
-  loadProducts();
+  renderProducts();
+  renderCart();
+}
 }
 function renderProducts(){
 document.getElementById("products").innerHTML=products.map(p=>`
