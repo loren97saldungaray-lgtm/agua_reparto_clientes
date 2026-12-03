@@ -2,15 +2,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0877c9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Agua Reparto">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest-clientes.json">
-<link rel="apple-touch-icon" href="icon-192.png">  
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Agua Reparto | Pedidos</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#17324d}
@@ -26,107 +28,220 @@ header p{margin:5px 0 0;font-size:13px;opacity:.9}
 .product .emoji{font-size:38px;background:#eaf6ff;border-radius:14px;padding:15px;text-align:center}
 .product h3{font-size:16px;margin:12px 0 6px}
 .price{color:#0879d9;font-weight:bold;font-size:18px}
-.product button,.send{border:0;background:#0879d9;color:white;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer;width:100%;margin-top:12px}
-.product button:active,.send:active{opacity:.8}
+.product button,.send,.secondary{border:0;background:#0879d9;color:white;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer;width:100%;margin-top:12px}
+.secondary{background:#e8f4ff;color:#0879d9}
+button:disabled{opacity:.55;cursor:not-allowed}
 .card{background:white;padding:18px;border-radius:18px;margin-top:18px;box-shadow:0 3px 12px #1231}
-input,textarea{width:100%;padding:13px;border:1px solid #d5e2ef;border-radius:12px;margin:7px 0 13px;font-size:15px}
+input,textarea{width:100%;padding:13px;border:1px solid #d5e2ef;border-radius:12px;margin:7px 0 13px;font-size:15px;color:#17324d;background:white}
 label{font-weight:bold;font-size:14px}
 .cart-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf2f7}
 .total{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:15px}
 .empty{color:#73869a;text-align:center;padding:15px}
 .maplink{display:block;text-align:center;background:#e8f4ff;color:#0879d9;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px}
 #success{display:none;background:#e6f8ed;color:#126638;padding:16px;border-radius:15px;margin-top:15px}
+.message{padding:12px;border-radius:12px;margin-top:12px;font-size:14px;display:none;line-height:1.5}
+.message.info{display:block;background:#e8f4ff;color:#14558a}
+.message.error{display:block;background:#fff0f0;color:#a32222}
+.message.ok{display:block;background:#e6f8ed;color:#126638}
+.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.order{border:1px solid #e5edf5;border-radius:13px;padding:13px;margin:10px 0}
+.order-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.order-status{font-size:12px;background:#e8f4ff;color:#0879d9;border-radius:20px;padding:5px 9px}
+.order small{color:#71869a}
 footer{text-align:center;padding:25px;color:#8aa0b4;font-size:12px}
 @media(max-width:380px){.products{grid-template-columns:1fr}}
 </style>
 </head>
+
 <body>
 <header>
-<div class="brand">
-<div class="logo">💧</div>
-<div>
-<h1>Agua Reparto</h1>
-<p>Pedí tu agua desde casa</p>
-</div>
-</div>
+  <div class="brand">
+    <div class="logo">💧</div>
+    <div>
+      <h1>Agua Reparto</h1>
+      <p>Pedí tu agua desde casa</p>
+    </div>
+  </div>
 </header>
 
 <main class="container">
-<div style="background:white;border-radius:18px;padding:18px;margin-top:18px">
-<h2 style="margin:0 0 8px">¡Hola! 👋</h2>
-<p style="margin:0;color:#6c8297">Elegí tus productos y pedí tu entrega a domicilio.</p>
-</div>
 
-<h2 class="section-title">🛒 Nuestros productos</h2>
-<div class="products" id="products"></div>
+  <div style="background:white;border-radius:18px;padding:18px;margin-top:18px">
+    <h2 style="margin:0 0 8px">¡Hola! 👋</h2>
+    <p style="margin:0;color:#6c8297">Elegí tus productos y pedí tu entrega a domicilio.</p>
+  </div>
 
-<div class="card">
-<h2 style="margin-top:0">🛍️ Tu carrito</h2>
-<div id="cart"><div class="empty">Todavía no agregaste productos.</div></div>
-<div class="total"><span>Total</span><span id="total">$0</span></div>
-</div>
+  <!-- CUENTA DEL CLIENTE -->
+  <div class="card" id="accountCard">
+    <h2 style="margin-top:0">👤 Mi cuenta</h2>
 
-<div class="card">
-<h2 style="margin-top:0">📍 Datos de entrega</h2>
-<label>Nombre</label>
-<input id="name" placeholder="Tu nombre" autocomplete="name">
-<label>Teléfono</label>
-<input id="phone" placeholder="Tu número de teléfono" autocomplete="tel">
-<label>Dirección</label>
-<input id="address" placeholder="Calle, número y localidad" autocomplete="street-address">
-<label>Observaciones (opcional)</label>
-<textarea id="notes" rows="2" placeholder="Ej. timbre, horario, aclaraciones..."></textarea>
-<a class="maplink" id="map" href="#" target="_blank" style="display:none">📍 Ver dirección en Google Maps</a>
-<button class="send" onclick="sendOrder()">Confirmar pedido</button>
-<div id="success"></div>
-</div>
+    <div id="loggedOut">
+      <p style="color:#6c8297">Registrate o iniciá sesión para realizar tus pedidos y consultar tus compras anteriores.</p>
+
+      <label>Correo electrónico</label>
+      <input id="email" type="email" placeholder="Tu correo electrónico" autocomplete="email">
+
+      <label>Contraseña</label>
+      <input id="password" type="password" placeholder="Tu contraseña" autocomplete="current-password">
+
+      <div id="registerFields">
+        <label>Nombre y apellido</label>
+        <input id="registerName" placeholder="Tu nombre completo" autocomplete="name">
+
+        <label>Teléfono</label>
+        <input id="registerPhone" type="tel" placeholder="Tu número de teléfono" autocomplete="tel">
+
+        <label>Dirección</label>
+        <input id="registerAddress" placeholder="Calle, número y localidad" autocomplete="street-address">
+      </div>
+
+      <button class="send" id="registerButton" onclick="register()">Crear mi cuenta</button>
+      <button class="secondary" id="loginButton" onclick="login()">Ya tengo una cuenta · Iniciar sesión</button>
+      <button class="secondary" onclick="resetPassword()">Olvidé mi contraseña</button>
+
+      <div id="authMessage" class="message"></div>
+    </div>
+
+    <div id="loggedIn" style="display:none">
+      <p style="margin-top:0">¡Hola, <strong id="accountName"></strong>!</p>
+      <p style="color:#6c8297;font-size:14px" id="accountEmail"></p>
+      <div id="profileSetup" style="display:none">
+        <p>Completá tus datos para crear tu ficha de cliente.</p>
+
+        <label>Nombre y apellido</label>
+        <input id="profileName" placeholder="Tu nombre completo">
+
+        <label>Teléfono</label>
+        <input id="profilePhone" type="tel" placeholder="Tu teléfono">
+
+        <label>Dirección</label>
+        <input id="profileAddress" placeholder="Calle, número y localidad">
+
+        <button class="send" onclick="saveProfile()">Guardar mis datos</button>
+      </div>
+      <div id="profileInfo" style="display:none;color:#6c8297;font-size:14px"></div>
+      <button class="secondary" onclick="logout()">Cerrar sesión</button>
+      <div id="accountMessage" class="message"></div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="card" id="historyCard" style="display:none">
+    <h2 style="margin-top:0">📦 Mis pedidos</h2>
+    <div id="orderHistory"><div class="empty">Cargando tus pedidos...</div></div>
+  </div>
+
+  <h2 class="section-title">🛒 Nuestros productos</h2>
+  <div class="products" id="products"></div>
+
+  <div class="card">
+    <h2 style="margin-top:0">🛍️ Tu carrito</h2>
+    <div id="cart"><div class="empty">Todavía no agregaste productos.</div></div>
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+  </div>
+
+  <!-- DATOS DEL PEDIDO -->
+  <div class="card">
+    <h2 style="margin-top:0">📍 Datos de entrega</h2>
+
+    <div id="deliveryAccountNotice" class="message info">
+      Para confirmar tu pedido primero tenés que iniciar sesión.
+    </div>
+
+    <label>Nombre</label>
+    <input id="name" placeholder="Tu nombre" autocomplete="name">
+
+    <label>Teléfono</label>
+    <input id="phone" type="tel" placeholder="Tu número de teléfono" autocomplete="tel">
+
+    <label>Dirección</label>
+    <input id="address" placeholder="Calle, número y localidad" autocomplete="street-address">
+
+    <label>Observaciones (opcional)</label>
+    <textarea id="notes" rows="2" placeholder="Ej. timbre, horario, aclaraciones..."></textarea>
+
+    <a class="maplink" id="map" href="#" target="_blank" rel="noopener" style="display:none">📍 Ver dirección en Google Maps</a>
+
+    <button class="send" id="sendButton" onclick="sendOrder()">Confirmar pedido</button>
+    <div id="success"></div>
+  </div>
+
 </main>
 
 <footer>Agua Reparto · Pedidos online</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL='https://bvydyqoioiplihdqddbg.supabase.co';
 const SUPABASE_KEY='sb_publishable_R4nSoP6KAjvEg5cbwng2YQ_rDPGeodz';
+const BUSINESS_ID='11111111-1111-4111-8111-111111111111';
+
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let products = [];
-let cart = {};
+let products=[];
+let cart={};
+let currentUser=null;
+let clientProfile=null;
 
 function money(n){
-  return "$"+Number(n).toLocaleString("es-AR");
+  return "$"+Number(n||0).toLocaleString("es-AR");
 }
 
-async function loadProducts() {
-  const container = document.getElementById("products");
-  container.innerHTML = '<div class="empty">Cargando productos...</div>';
+function esc(value){
+  return String(value??"").replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
 
-  const { data, error } = await sb
+function showMessage(id,message,type="info"){
+  const el=document.getElementById(id);
+  el.className="message "+type;
+  el.textContent=message;
+}
+
+function clearMessage(id){
+  const el=document.getElementById(id);
+  el.className="message";
+  el.textContent="";
+}
+
+async function loadProducts(){
+  const container=document.getElementById("products");
+  container.innerHTML='<div class="empty">Cargando productos...</div>';
+
+  const {data,error}=await sb
     .from("products")
     .select("id,name,description,price")
-    .eq("business_id", "11111111-1111-4111-8111-111111111111")
-    .eq("active", true)
-    .order("created_at", { ascending: true });
+    .eq("business_id",BUSINESS_ID)
+    .eq("active",true)
+    .order("created_at",{ascending:true});
 
-  if (error) {
-    console.error("Error cargando productos:", error);
-    container.textContent = "No pudimos cargar los productos.";
+  if(error){
+    console.error("Error cargando productos:",error);
+    container.textContent="No pudimos cargar los productos.";
     return;
   }
 
-  products = data || [];
-
+  products=data||[];
   renderProducts();
   renderCart();
 }
 
 function renderProducts(){
-  document.getElementById("products").innerHTML=products.map(p=>`
+  const container=document.getElementById("products");
+
+  if(!products.length){
+    container.innerHTML='<div class="empty">Todavía no hay productos disponibles.</div>';
+    return;
+  }
+
+  container.innerHTML=products.map(p=>`
     <div class="product">
       <div class="emoji">💧</div>
-      <h3>${p.name}</h3>
+      <h3>${esc(p.name)}</h3>
       <div class="price">${money(p.price)}</div>
-      <button onclick="add('${p.id}')">Agregar al carrito</button>
+      <button onclick="add('${esc(p.id)}')">Agregar al carrito</button>
     </div>
   `).join("");
 }
@@ -137,13 +252,13 @@ function add(id){
 }
 
 function remove(id){
-  cart[id]--;
+  cart[id]=(cart[id]||0)-1;
   if(cart[id]<=0)delete cart[id];
   renderCart();
 }
 
 function renderCart(){
-  let entries=products.filter(p=>cart[p.id]);
+  const entries=products.filter(p=>cart[p.id]);
 
   if(!entries.length){
     document.getElementById("cart").innerHTML=
@@ -151,27 +266,27 @@ function renderCart(){
   }else{
     document.getElementById("cart").innerHTML=entries.map(p=>`
       <div class="cart-row">
-        <div>${p.name}<br><small>${money(p.price)} c/u</small></div>
+        <div>${esc(p.name)}<br><small>${money(p.price)} c/u</small></div>
         <div style="text-align:right">
           <strong>${cart[p.id]}</strong>
-          <button onclick="remove('${p.id}')" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px;margin-left:8px">−</button>
-          <button onclick="add('${p.id}')" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px">+</button>
+          <button onclick="remove('${esc(p.id)}')" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px;margin-left:8px">−</button>
+          <button onclick="add('${esc(p.id)}')" style="border:0;background:#eaf4ff;color:#0879d9;border-radius:8px;padding:5px 10px">+</button>
           <br><strong>${money(p.price*cart[p.id])}</strong>
         </div>
       </div>
     `).join("");
   }
 
-  let total=products.reduce((s,p)=>s+(cart[p.id]||0)*p.price,0);
+  const total=products.reduce((s,p)=>s+(cart[p.id]||0)*Number(p.price),0);
   document.getElementById("total").textContent=money(total);
 }
 
 function updateMap(){
-  let a=document.getElementById("address").value.trim();
-  let map=document.getElementById("map");
+  const address=document.getElementById("address").value.trim();
+  const map=document.getElementById("map");
 
-  if(a){
-    map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(a);
+  if(address){
+    map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(address);
     map.style.display="block";
   }else{
     map.style.display="none";
@@ -180,12 +295,323 @@ function updateMap(){
 
 document.getElementById("address").addEventListener("input",updateMap);
 
+function setLoggedOut(){
+  currentUser=null;
+  clientProfile=null;
+  document.getElementById("loggedOut").style.display="block";
+  document.getElementById("loggedIn").style.display="none";
+  document.getElementById("historyCard").style.display="none";
+  document.getElementById("deliveryAccountNotice").style.display="block";
+  document.getElementById("name").value="";
+  document.getElementById("phone").value="";
+  document.getElementById("address").value="";
+}
+
+async function register(){
+  clearMessage("authMessage");
+
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const name=document.getElementById("registerName").value.trim();
+  const phone=document.getElementById("registerPhone").value.trim();
+  const address=document.getElementById("registerAddress").value.trim();
+
+  if(!email||!password||!name||!phone||!address){
+    showMessage("authMessage","Completá correo, contraseña, nombre, teléfono y dirección.","error");
+    return;
+  }
+
+  if(password.length<6){
+    showMessage("authMessage","La contraseña debe tener al menos 6 caracteres.","error");
+    return;
+  }
+
+  const button=document.getElementById("registerButton");
+  button.disabled=true;
+  button.textContent="Creando cuenta...";
+
+  try{
+    const {data,error}=await sb.auth.signUp({
+      email,
+      password,
+      options:{
+        data:{
+          full_name:name,
+          phone:phone,
+          address:address
+        }
+      }
+    });
+
+    if(error)throw error;
+
+    if(data.session){
+      await handleSession(data.session);
+      showMessage("accountMessage","¡Tu cuenta fue creada correctamente!","ok");
+    }else{
+      showMessage("authMessage","¡Registro iniciado! Revisá tu correo y confirmá la cuenta. Después volvé a esta página e iniciá sesión.","ok");
+    }
+
+  }catch(error){
+    console.error("Error registrando:",error);
+    showMessage("authMessage",error.message||"No pudimos crear tu cuenta.","error");
+  }finally{
+    button.disabled=false;
+    button.textContent="Crear mi cuenta";
+  }
+}
+
+async function login(){
+  clearMessage("authMessage");
+
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!email||!password){
+    showMessage("authMessage","Ingresá tu correo y contraseña.","error");
+    return;
+  }
+
+  const button=document.getElementById("loginButton");
+  button.disabled=true;
+  button.textContent="Ingresando...";
+
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    await handleSession(data.session);
+  }catch(error){
+    console.error("Error iniciando sesión:",error);
+    showMessage("authMessage",error.message||"No pudimos iniciar sesión.","error");
+  }finally{
+    button.disabled=false;
+    button.textContent="Ya tengo una cuenta · Iniciar sesión";
+  }
+}
+
+async function resetPassword(){
+  const email=document.getElementById("email").value.trim();
+
+  if(!email){
+    showMessage("authMessage","Primero ingresá tu correo electrónico.","error");
+    return;
+  }
+
+  const {error}=await sb.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.origin+window.location.pathname
+  });
+
+  if(error){
+    showMessage("authMessage",error.message,"error");
+  }else{
+    showMessage("authMessage","Te enviamos un correo con las instrucciones para recuperar tu contraseña.","ok");
+  }
+}
+
+async function logout(){
+  const {error}=await sb.auth.signOut();
+
+  if(error){
+    showMessage("accountMessage",error.message,"error");
+    return;
+  }
+
+  setLoggedOut();
+  showMessage("authMessage","Cerraste sesión correctamente.","ok");
+}
+
+async function handleSession(session){
+  if(!session||!session.user){
+    setLoggedOut();
+    return;
+  }
+
+  currentUser=session.user;
+
+  document.getElementById("loggedOut").style.display="none";
+  document.getElementById("loggedIn").style.display="block";
+  document.getElementById("historyCard").style.display="block";
+  document.getElementById("accountEmail").textContent=currentUser.email||"";
+  document.getElementById("accountName").textContent=
+    currentUser.user_metadata?.full_name||currentUser.email||"Cliente";
+  document.getElementById("deliveryAccountNotice").style.display="none";
+
+  await ensureClientProfile();
+  await loadMyOrders();
+}
+
+async function ensureClientProfile(){
+  if(!currentUser)return;
+
+  const {data,error}=await sb
+    .from("clients")
+    .select("id,business_id,nombre,telefono,direccion,precio,user_id")
+    .eq("business_id",BUSINESS_ID)
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
+
+  if(error){
+    console.error("Error buscando ficha:",error);
+    showMessage("accountMessage","No pudimos consultar tu ficha de cliente. Revisaremos los permisos.","error");
+    return;
+  }
+
+  if(data){
+    clientProfile=data;
+    showProfile(data);
+    return;
+  }
+
+  const metadata=currentUser.user_metadata||{};
+  const name=metadata.full_name||"";
+  const phone=metadata.phone||"";
+  const address=metadata.address||"";
+
+  document.getElementById("profileSetup").style.display="block";
+  document.getElementById("profileInfo").style.display="none";
+  document.getElementById("profileName").value=name;
+  document.getElementById("profilePhone").value=phone;
+  document.getElementById("profileAddress").value=address;
+
+  if(name&&phone&&address){
+    await saveProfile();
+  }
+}
+
+async function saveProfile(){
+  if(!currentUser)return;
+
+  const name=document.getElementById("profileName").value.trim();
+  const phone=document.getElementById("profilePhone").value.trim();
+  const address=document.getElementById("profileAddress").value.trim();
+
+  if(!name||!phone||!address){
+    showMessage("accountMessage","Completá nombre, teléfono y dirección.","error");
+    return;
+  }
+
+  const profile={
+    id:crypto.randomUUID(),
+    business_id:BUSINESS_ID,
+    nombre:name,
+    telefono:phone,
+    direccion:address,
+    precio:0,
+    user_id:currentUser.id
+  };
+
+  const {data,error}=await sb
+    .from("clients")
+    .insert(profile)
+    .select("id,business_id,nombre,telefono,direccion,precio,user_id")
+    .single();
+
+  if(error){
+    console.error("Error creando ficha:",error);
+
+    // Si ya existe una ficha para esta cuenta, la recuperamos.
+    const {data:existing}=await sb
+      .from("clients")
+      .select("id,business_id,nombre,telefono,direccion,precio,user_id")
+      .eq("business_id",BUSINESS_ID)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    if(existing){
+      clientProfile=existing;
+      showProfile(existing);
+      return;
+    }
+
+    showMessage("accountMessage","No pudimos crear tu ficha. "+error.message,"error");
+    return;
+  }
+
+  clientProfile=data;
+  showProfile(data);
+  showMessage("accountMessage","¡Tus datos quedaron guardados correctamente!","ok");
+}
+
+function showProfile(profile){
+  clientProfile=profile;
+
+  document.getElementById("profileSetup").style.display="none";
+  document.getElementById("profileInfo").style.display="block";
+  document.getElementById("profileInfo").textContent=
+    profile.nombre+" · "+profile.telefono+" · "+profile.direccion;
+
+  document.getElementById("accountName").textContent=profile.nombre;
+  document.getElementById("name").value=profile.nombre;
+  document.getElementById("phone").value=profile.telefono;
+  document.getElementById("address").value=profile.direccion;
+  updateMap();
+}
+
+async function loadMyOrders(){
+  if(!currentUser)return;
+
+  const container=document.getElementById("orderHistory");
+  container.innerHTML='<div class="empty">Cargando tus pedidos...</div>';
+
+  const {data,error}=await sb
+    .from("online_orders")
+    .select("id,items,total,status,created_at,delivery_address")
+    .eq("business_id",BUSINESS_ID)
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    console.error("Error cargando pedidos:",error);
+    container.innerHTML='<div class="empty">No pudimos cargar tu historial.</div>';
+    return;
+  }
+
+  if(!data||!data.length){
+    container.innerHTML='<div class="empty">Todavía no realizaste pedidos.</div>';
+    return;
+  }
+
+  container.innerHTML=data.map(order=>{
+    const items=Array.isArray(order.items)?order.items:[];
+    const detail=items.map(item=>
+      `<div>${esc(item.quantity)} × ${esc(item.name)}</div>`
+    ).join("");
+
+    const date=new Date(order.created_at).toLocaleString("es-AR");
+    return `
+      <div class="order">
+        <div class="order-top">
+          <strong>Pedido #${esc(String(order.id).slice(0,8))}</strong>
+          <span class="order-status">${esc(order.status||"recibido")}</span>
+        </div>
+        <small>${esc(date)}</small>
+        <div style="margin:10px 0">${detail}</div>
+        <strong>Total: ${money(order.total)}</strong>
+        <div style="font-size:13px;color:#71869a;margin-top:6px">${esc(order.delivery_address||"")}</div>
+      </div>
+    `;
+  }).join("");
+}
+
 async function sendOrder(){
-  let name=document.getElementById("name").value.trim();
-  let phone=document.getElementById("phone").value.trim();
-  let address=document.getElementById("address").value.trim();
-  let notes=document.getElementById("notes").value.trim();
-  let items=products.filter(p=>cart[p.id]);
+  if(!currentUser){
+    alert("Para realizar un pedido primero tenés que crear una cuenta o iniciar sesión.");
+    document.getElementById("accountCard").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+
+  if(!clientProfile){
+    alert("Primero necesitamos guardar tus datos de cliente.");
+    document.getElementById("profileSetup").style.display="block";
+    document.getElementById("accountCard").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+
+  const name=document.getElementById("name").value.trim();
+  const phone=document.getElementById("phone").value.trim();
+  const address=document.getElementById("address").value.trim();
+  const notes=document.getElementById("notes").value.trim();
+  const items=products.filter(p=>cart[p.id]);
 
   if(!items.length){
     alert("Agregá al menos un producto al carrito.");
@@ -197,34 +623,35 @@ async function sendOrder(){
     return;
   }
 
-  let total=products.reduce((s,p)=>s+(cart[p.id]||0)*p.price,0);
+  const total=products.reduce((s,p)=>s+(cart[p.id]||0)*Number(p.price),0);
 
-  let orderItems=items.map(p=>({
+  const orderItems=items.map(p=>({
     product_id:p.id,
     name:p.name,
-    price:p.price,
+    price:Number(p.price),
     quantity:cart[p.id],
-    subtotal:p.price*cart[p.id]
+    subtotal:Number(p.price)*cart[p.id]
   }));
 
-  let button=document.querySelector(".send");
+  const button=document.getElementById("sendButton");
   button.disabled=true;
   button.textContent="Enviando pedido...";
 
   try{
     const {error}=await sb.from("online_orders").insert([{
       customer_name:name,
-      business_id:"11111111-1111-4111-8111-111111111111",
+      business_id:BUSINESS_ID,
       customer_phone:phone,
       delivery_address:address,
       notes:notes||null,
       items:orderItems,
-      total:total
+      total:total,
+      user_id:currentUser.id
     }]);
 
-    if(error) throw error;
+    if(error)throw error;
 
-    let success=document.getElementById("success");
+    const success=document.getElementById("success");
     success.style.display="block";
     success.textContent="¡Pedido enviado correctamente! Pronto nos pondremos en contacto para coordinar la entrega. Total: "+money(total);
     success.scrollIntoView({behavior:"smooth"});
@@ -232,30 +659,65 @@ async function sendOrder(){
     cart={};
     renderCart();
 
-    document.getElementById("name").value="";
-    document.getElementById("phone").value="";
-    document.getElementById("address").value="";
     document.getElementById("notes").value="";
+
+    // Actualizamos la ficha si el cliente cambió los datos en el pedido.
+    document.getElementById("name").value=clientProfile.nombre;
+    document.getElementById("phone").value=clientProfile.telefono;
+    document.getElementById("address").value=clientProfile.direccion;
     updateMap();
+
+    await loadMyOrders();
 
   }catch(error){
     console.error("Error al guardar el pedido:",error);
-    alert("No pudimos enviar el pedido. Revisá tu conexión e intentá nuevamente.");
+    alert("No pudimos enviar el pedido. "+(error.message||"Revisá tu conexión e intentá nuevamente."));
   }finally{
     button.disabled=false;
     button.textContent="Confirmar pedido";
   }
 }
 
-loadProducts();
+// Restaurar sesión al abrir la aplicación.
+async function initialize(){
+  await loadProducts();
+
+  const {data,error}=await sb.auth.getSession();
+
+  if(error){
+    console.error("Error recuperando sesión:",error);
+    return;
+  }
+
+  if(data.session){
+    await handleSession(data.session);
+  }else{
+    setLoggedOut();
+  }
+}
+
+// Detectar inicio, cierre y cambios de sesión.
+sb.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_IN"&&session){
+    handleSession(session);
+  }else if(event==="SIGNED_OUT"){
+    setLoggedOut();
+  }else if(event==="PASSWORD_RECOVERY"){
+    showMessage("authMessage","Ingresaste al proceso de recuperación de contraseña.","info");
+  }
+});
+
+initialize();
 </script>
+
 <script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw-clientes.js')
-      .catch(error => console.error('Error registrando la app:', error));
+      .catch(error=>console.error('Error registrando la app:',error));
   });
 }
 </script>
+
 </body>
 </html>
