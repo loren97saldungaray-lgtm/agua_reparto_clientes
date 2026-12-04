@@ -241,13 +241,41 @@ function renderProducts(){
       <div class="emoji">💧</div>
       <h3>${esc(p.name)}</h3>
       <div class="price">${money(p.price)}</div>
-      <button onclick="add('${esc(p.id)}')">Agregar al carrito</button>
+
+      <label style="display:block;margin-top:12px">
+        Cantidad
+      </label>
+
+      <input
+        type="number"
+        min="0"
+        step="1"
+        value="${Number(cart[p.id])||0}"
+        id="quantity-${esc(p.id)}"
+        oninput="setQuantity('${esc(p.id)}',this.value)"
+        style="margin-bottom:0"
+      >
+
+      <button onclick="add('${esc(p.id)}')">
+        Agregar una unidad
+      </button>
     </div>
   `).join("");
 }
-
 function add(id){
+  
   cart[id]=(cart[id]||0)+1;
+  renderCart();
+}
+  function setQuantity(id,value){
+  const cantidad=Math.max(0,Math.floor(Number(value)||0));
+
+  if(cantidad<=0){
+    delete cart[id];
+  }else{
+    cart[id]=cantidad;
+  }
+
   renderCart();
 }
 
@@ -279,6 +307,13 @@ function renderCart(){
 
   const total=products.reduce((s,p)=>s+(cart[p.id]||0)*Number(p.price),0);
   document.getElementById("total").textContent=money(total);
+    products.forEach(p=>{
+    const input=document.getElementById("quantity-"+p.id);
+
+    if(input && document.activeElement!==input){
+      input.value=cart[p.id]||0;
+    }
+  });
 }
 
 function updateMap(){
